@@ -23,14 +23,18 @@ const readNames = () => { for (const w of ['pig', 'rabbit']) names[w] = $('name-
 /* ── 게임 시작/종료 ── */
 function begin(opts) {
   game = new Game({ ...opts, onEvent }); view.bind(game); audio.setBoss(false);
-  document.body.classList.add('playing'); for (const p of ['menu', 'online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost', 'ph-qr']) show(p, false);
+  document.body.classList.add('playing'); for (const p of ['menu', 'online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost']) show(p, false);
   paused = false; input.enabled = true; $('t-skill').firstChild.textContent = me === 'pig' ? '💥' : '🥕'; showHud();
 }
 function startLocal() { readNames(); mode = 'local'; begin({}); }
+/** 휴대폰 첫 화면의 단계: home 고르기 · far 방 코드 · invite 링크로 초대받음 · near QR 보여주기 · wait 코드 알려주고 기다리기 */
+let far = false, typed = '';
+function phone(v) { $('phone').dataset.v = v; status(''); }
 function toMenu() {
   mode = 'menu'; waiting = false; code = ''; clearTimeout(retryT); input.enabled = false; if (ws) { ws.onclose = null; ws.close(); ws = null; }
   game = new Game({ onEvent() {} }); for (const w in game.players) game.players[w].yaw = w === 'pig' ? .15 : -.15; view.bind(game); audio.setBoss(false); document.body.classList.remove('playing', 'feast'); cache.feast = false;
-  for (const p of ['online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost', 'hud']) show(p, false); show('menu');
+  for (const p of ['online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost', 'hud']) show(p, false);
+  if (isTouch) { phone('home'); show('phone'); show('menu', false); } else show('menu');
 }
 const views = () => mode === 'menu' ? [] : mode === 'local' ? order : split ? [me, other(me)] : [me];
 
@@ -104,10 +108,12 @@ function connect(first) {
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     switch (m.t) {
-      case 'err': show('ph-qr', false); if (mode === 'online') { code = ''; lost(m.m); } else { code = ''; status(m.m); } break;
+      case 'err': if (mode === 'online') { code = ''; lost(m.m); } else { code = ''; status(m.m); } break;
       case 'created': code = m.code;
         if (mode === 'online') { game.promote(); isHost = true; hold(true); break; }
-        status(isTouch ? '짝꿍을 기다리는 중… 짝꿍이 이 QR을 찍거나 같은 주소로 들어오면 바로 시작돼요!' : '상대를 기다리는 중…'); $('code').textContent = m.code; shareLink(m.code); show('room'); show('on-choose', false); if (isTouch) { drawQR($('ph-qr'), `${location.origin + location.pathname.replace(/\/(index\.html)?$/, '')}/?play=${m.code}`); show('ph-qr'); } break;
+        if (isTouch) { phone(far || typed ? 'wait' : 'near'); $('ph-num').textContent = code; drawQR($('ph-qr'), `${here()}/?play=${code}`); }
+        status(typed ? `아직 아무도 없어요. ${typed}번이 맞으면 이대로 기다려 주세요` : !isTouch ? '상대를 기다리는 중…' : far ? '이 코드를 짝꿍에게 알려주세요. 들어오면 바로 시작돼요!' : '짝꿍이 이 QR을 카메라로 찍으면 바로 시작돼요!');
+        $('code').textContent = m.code; shareLink(m.code); show('room'); show('on-choose', false); break;
       case 'joined': status('들어왔어요! 시작할게요…'); code = first.code || code; raw({ t: 'hello', name: myName }); break;
       case 'hello': {                               // 방장: 손님 도착 (재접속 포함)
         const again = mode === 'online' && !game.world.s.win; waiting = false;
@@ -133,10 +139,11 @@ function connect(first) {
   };
 }
 function lost(m) { $('lost-msg').textContent = m; show('lost'); input.enabled = false; }
+const here = () => location.origin + location.pathname.replace(/\/(index\.html)?$/, '');
 /** 다른 기기에서 열 수 있는 주소들 */
 async function origins() {
   if (['localhost', '127.0.0.1'].includes(location.hostname)) try { const i = await (await fetch('/info')).json(); if (i.ips.length) return i.ips.map(ip => `http://${ip}:${i.port}`); } catch { /* 주소를 못 얻으면 현재 주소 사용 */ }
-  return [location.origin + location.pathname.replace(/\/(index\.html)?$/, '')];   // GitHub 페이지는 주소 뒤에 폴더 이름이 붙는다
+  return [here()];   // GitHub 페이지는 주소 뒤에 폴더 이름이 붙는다
 }
 async function shareLink(c) { $('link').textContent = `${(await origins())[0]}/?room=${c}`; }
 
@@ -158,14 +165,26 @@ on('b-local', startLocal);
 on('b-qr', () => { show('menu', false); show('qr'); showQR(); });
 on('b-qralt', () => { qrIdx++; showQR(); });
 const goFull = () => { if (!isTouch) return; try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation.lock?.('landscape')).catch(() => {}); } catch { /* 아이폰 등 미지원 */ } };
-on('b-play', () => { goFull(); myName = $('my-name').value.trim().slice(0, 10); store.set('me', myName); connect({ t: 'enter', code: playCode }); });
+on('b-play', () => { typed = playCode; phoneGo({ t: 'enter', code: playCode }); });
 on('b-split', () => { split = !split; view.cams[other(me)].fresh = view.cams[me].fresh = true; pause(false); });
 on('b-swap', () => { order = [order[1], order[0]]; paintOrder(); });
 function paintOrder() { $('p1').textContent = `${ICON[order[0]]} 왼쪽`; $('p2').textContent = `${ICON[order[1]]} 오른쪽`; }
 on('b-online', () => { show('menu', false); show('online'); show('room', false); show('on-choose'); status(''); });
 document.querySelectorAll('[data-role]').forEach(b => { b.onclick = () => { me = b.dataset.role; document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
-on('b-create', () => { goFull(); connect({ t: 'create' }); });
-const join = () => { goFull(); const c = $('join').value.trim(); if (!/^\d{4}$/.test(c)) return status('방 코드 숫자 4자리를 입력해 주세요.'); connect({ t: 'join', code: c }); };
+function phoneGo(first) { goFull(); myName = $('my-name').value.trim().slice(0, 10); store.set('me', myName); connect(first); }
+on('b-near', () => { far = false; typed = ''; phoneGo({ t: 'create' }); });
+on('b-far', () => phone('far'));
+on('b-make', () => { far = true; typed = ''; phoneGo({ t: 'create' }); });
+const enterCode = () => { const c = $('ph-code').value.trim(); if (!/^\d{4}$/.test(c)) return status('코드는 숫자 4자리예요.'); far = true; typed = c; phoneGo({ t: 'enter', code: c }); };
+on('b-enter', enterCode); $('ph-code').onkeydown = e => { if (e.key === 'Enter') { audio.start(); enterCode(); } };
+on('b-back', toMenu);
+on('b-share', async () => {
+  const url = `${here()}/?play=${code}`;
+  try { if (navigator.share) return await navigator.share({ title: '꿀꿀깡총 소풍 대작전', text: `같이 하자! 방 코드 ${code}`, url }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); status('링크를 복사했어요. 붙여넣어 보내주세요!'); } catch { status(url); }
+});
+on('b-create', () => { typed = ''; goFull(); connect({ t: 'create' }); });
+const join = () => { goFull(); const c = $('join').value.trim(); if (!/^\d{4}$/.test(c)) return status('방 코드 숫자 4자리를 입력해 주세요.'); typed = c; connect({ t: 'enter', code: c }); };
 on('b-join', join); $('join').onkeydown = e => { if (e.key === 'Enter') { audio.start(); join(); } };
 on('b-copy', async () => { try { await navigator.clipboard.writeText($('link').textContent); $('b-copy').textContent = '복사됨!'; } catch { const r = document.createRange(); r.selectNodeContents($('link')); getSelection().removeAllRanges(); getSelection().addRange(r); $('b-copy').textContent = 'Ctrl+C로 복사'; } setTimeout(() => { $('b-copy').textContent = '링크 복사'; }, 1600); });
 document.querySelectorAll('.tomenu').forEach(b => { b.onclick = toMenu; });
@@ -187,21 +206,21 @@ addEventListener('keydown', e => {
 /* ── 메인 루프 ── */
 view = new View($('c')); view.onBite = () => audio.sfx({ k: 'bite' }); toMenu(); paintOrder();
 const query = new URLSearchParams(location.search), room = query.get('room'), 
-  playCode = query.get('play') || (isTouch && !room ? '1004' : null);   // 휴대폰으로 주소만 열면 둘만의 방으로
+  playCode = query.get('play') || (isTouch ? room : null);
 document.body.classList.toggle('touch', isTouch); document.body.classList.toggle('web', location.protocol === 'https:');
 setInterval(() => raw({ t: 'ka' }), 5000);   // 기다리는 동안에도 연결 유지
 bindTouch($('stick-area'), $('knob'), { jump: $('t-jump'), skill: $('t-skill'), emote: $('t-emote') });
 $('t-menu').onclick = () => { if ($('ending').hidden && $('lost').hidden && $('wait').hidden) pause(!paused); };
 addEventListener('contextmenu', e => { if (isTouch) e.preventDefault(); });
 $('my-name').value = store.get('me') || '';
-if (playCode) { show('menu', false); show('phone'); }
+if (playCode) { show('menu', false); $('ph-invite').textContent = playCode; phone('invite'); show('phone'); }
 // 휴대폰이 화면을 끄거나 다른 앱으로 가면 바로 자리를 비우고, 돌아오면 이어서 한다
 document.addEventListener('visibilitychange', () => {
   if (!code) return;
   if (!isTouch) { if (!document.hidden && ws?.readyState === 3) rejoin(0); return; }
   if (document.hidden) { clearTimeout(retryT); if (ws) { ws.onclose = null; ws.close(); ws = null; } } else rejoin(0);
 });
-if (room) { show('menu', false); show('online'); $('join').value = room; status('"들어가기"를 누르면 시작돼요!'); }
+if (room && !isTouch) { show('menu', false); show('online'); $('join').value = room; status('"들어가기"를 누르면 시작돼요!'); }
 let last = performance.now(), sent = 0;
 function frame(now) {
   requestAnimationFrame(frame);

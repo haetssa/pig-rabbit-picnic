@@ -118,7 +118,7 @@ export function animate(c, p, dt, t) {
     c.head.rotation.x = k * .32 - .06; c.head.rotation.z = Math.sin(t * 3.9) * .05; c.body.position.y = c.baseY + Math.abs(b) * .05;
     c.arms.forEach((a, i) => { a.rotation.set(-1.15 - k * .9, 0, (i ? -1 : 1) * .25); });
   }
-  const joy = p.emoteT > 0 || p.eat;
+  const joy = p.emoteT > 0 || !!p.eat;             // visible 은 꼭 true/false 여야 한다 (undefined 는 보이는 것으로 친다)
   c.calm.forEach(o => { o.visible = !joy; }); c.happy.forEach(o => { o.visible = joy; });
   A.blink -= dt; if (A.blink < 0) A.blink = 2 + Math.random() * 3;
   c.eyes.forEach(e => { e.scale.y = A.blink < .11 || p.slam ? .15 : 1; });

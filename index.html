@@ -40,20 +40,20 @@
   <h1><span class="pk">꿀꿀</span><span class="bl">깡총</span><small>소풍 대작전</small></h1>
   <p>두더지 대왕이 소풍 바구니를 훔쳐 갔어요! 혼자서는 절대 못 가는 길, 둘이서만 되찾을 수 있어요.</p>
   <div class="names"><label>🐷 <input id="name-pig" maxlength="10" placeholder="돼지 이름" autocomplete="off"></label><label>🐰 <input id="name-rabbit" maxlength="10" placeholder="토끼 이름" autocomplete="off"></label></div>
-  <button id="b-qr" class="big">📱 휴대폰 두 대로 하기</button>
+  <button id="b-qr" class="big">📶 가까이 있어요 (휴대폰 두 대)</button>
   <button id="b-local" class="big alt2">한 컴퓨터에서 같이 하기</button>
   <div class="row keys">
     <div><b id="p1"></b><span><kbd>WASD</kbd> 이동</span><span><kbd>Space</kbd> 점프</span><span><kbd>F</kbd> 스킬</span><span><kbd>Q</kbd> 하트</span></div>
     <button id="b-swap" title="자리 바꾸기" aria-label="캐릭터 자리 바꾸기">⇄</button>
     <div><b id="p2"></b><span><kbd>방향키</kbd> 이동</span><span><kbd>K</kbd> 점프</span><span><kbd>L</kbd> 스킬</span><span><kbd>J</kbd> 하트</span></div>
   </div>
-  <button id="b-online" class="big alt">각자 컴퓨터로 하기</button>
+  <button id="b-online" class="big alt">🌐 멀리 있어요 (방 코드)</button>
   <p id="padinfo" class="dim"></p>
 </main>
 
 <section id="qr" class="panel side" hidden>
   <h2>📱 휴대폰 두 대로 하기</h2>
-  <p class="web-only">둘 다 카메라로 아래 QR을 찍거나, 휴대폰에서 이 주소를 열어요. <b>서로 멀리 있어도 돼요.</b></p>
+  <p class="web-only">둘 다 휴대폰 카메라로 아래 QR을 찍어요. <b>같은 와이파이</b>면 서로 직접 연결돼서 가장 빨라요.</p>
   <p class="lan-only">둘 다 휴대폰을 <b>이 컴퓨터와 같은 공유기의 와이파이</b>에 연결하고, 카메라로 아래 QR을 찍어요.</p>
   <canvas id="qr-img" role="img" aria-label="휴대폰 접속용 QR 코드"></canvas><div id="qr-link"></div>
   <button id="b-qralt" hidden>안 열려요 → 다른 주소로 QR 만들기</button>
@@ -61,13 +61,17 @@
   <button class="tomenu">← 처음으로</button>
 </section>
 
-<section id="phone" class="panel mid" hidden>
+<section id="phone" class="panel mid" data-v="home" hidden>
   <h2><span class="pk">꿀꿀</span><span class="bl">깡총</span> 소풍 대작전</h2>
-  <div class="row"><button data-role="pig" aria-pressed="true">🐷 돼지</button><button data-role="rabbit" aria-pressed="false">🐰 토끼</button></div>
-  <input id="my-name" maxlength="10" placeholder="내 이름 (안 써도 돼요)" autocomplete="off" aria-label="내 이름">
-  <button id="b-play" class="big">시작하기</button>
-  <canvas id="ph-qr" role="img" aria-label="짝꿍이 찍을 QR 코드" hidden></canvas>
+  <p class="v-invite"><b id="ph-invite"></b>번 방에 초대받았어요!</p>
+  <div class="v-home v-invite me"><button data-role="pig" aria-pressed="true">🐷 돼지</button><button data-role="rabbit" aria-pressed="false">🐰 토끼</button><input id="my-name" maxlength="10" placeholder="내 이름" autocomplete="off" aria-label="내 이름 (안 써도 돼요)"></div>
+  <div class="v-home ways"><button id="b-near" class="big">📶 가까이 있어요<small>같은 와이파이 · QR 찍기</small></button><button id="b-far" class="big alt">🌐 멀리 있어요<small>방 코드로 만나기</small></button></div>
+  <div class="v-far"><button id="b-make" class="big alt">방 만들고 코드 받기</button><p class="or">친구에게 받은 코드가 있다면</p><div class="row"><input id="ph-code" inputmode="numeric" maxlength="4" placeholder="코드 4자리" autocomplete="off" aria-label="방 코드"><button id="b-enter">들어가기</button></div></div>
+  <button id="b-play" class="big v-invite">시작하기</button>
+  <div class="v-near"><canvas id="ph-qr" role="img" aria-label="짝꿍이 찍을 QR 코드"></canvas></div>
+  <div class="v-wait"><div id="ph-num"></div><button id="b-share" class="big alt">초대 링크 보내기</button></div>
   <p id="ph-status" role="status"></p>
+  <button id="b-back" class="v-far v-invite v-near v-wait">← 뒤로</button>
 </section>
 
 <section id="wait" class="panel mid" hidden><h2>짝꿍을 기다리는 중</h2><p>게임은 멈춰 있어요. 짝꿍이 돌아오면 여기서 이어집니다.</p><p class="dim">방 코드 <b id="wait-code"></b></p><button class="tomenu">그만하기</button></section>
@@ -80,7 +84,7 @@
 <div id="rotate"><div>📱↻</div>휴대폰을 가로로 돌려주세요<small>안 돌아가면 화면 회전 잠금을 풀어주세요</small></div>
 
 <section id="online" class="panel side" hidden>
-  <h2>각자 컴퓨터로 하기</h2>
+  <h2>🌐 방 코드로 만나기</h2>
   <div id="on-choose">
     <h3>방 만들기</h3>
     <div class="row"><button data-role="pig" aria-pressed="true">🐷 내가 돼지</button><button data-role="rabbit" aria-pressed="false">🐰 내가 토끼</button></div>
