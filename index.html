@@ -7,8 +7,24 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🐷</text></svg>">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="vendor/three.core.js">
+<link rel="modulepreload" href="vendor/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/SkeletonUtils.js">
+<link rel="modulepreload" href="vendor/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="js/view.js">
+<link rel="modulepreload" href="js/characters.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/level.js">
+<link rel="modulepreload" href="js/input.js">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/p2p.js">
+<link rel="preload" href="models/characters.glb" as="fetch" crossorigin>
 </head>
-<body>
+<body class="loading">
+<div id="loading" role="status"><div>🐷 🐰</div><span id="load-msg">소풍 준비 중…</span></div>
+<script>setTimeout(function () { if (document.body.classList.contains('loading')) document.getElementById('load-msg').textContent = '조금 오래 걸리네요. 계속 이 화면이면 새로고침해 주세요.'; }, 20000);</script>
 <canvas id="c"></canvas>
 
 <div id="hud" hidden>
@@ -50,6 +66,7 @@
   <div class="row"><button data-role="pig" aria-pressed="true">🐷 돼지</button><button data-role="rabbit" aria-pressed="false">🐰 토끼</button></div>
   <input id="my-name" maxlength="10" placeholder="내 이름 (안 써도 돼요)" autocomplete="off" aria-label="내 이름">
   <button id="b-play" class="big">시작하기</button>
+  <canvas id="ph-qr" role="img" aria-label="짝꿍이 찍을 QR 코드" hidden></canvas>
   <p id="ph-status" role="status"></p>
 </section>
 

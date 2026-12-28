@@ -23,7 +23,7 @@ const readNames = () => { for (const w of ['pig', 'rabbit']) names[w] = $('name-
 /* ── 게임 시작/종료 ── */
 function begin(opts) {
   game = new Game({ ...opts, onEvent }); view.bind(game); audio.setBoss(false);
-  document.body.classList.add('playing'); for (const p of ['menu', 'online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost']) show(p, false);
+  document.body.classList.add('playing'); for (const p of ['menu', 'online', 'phone', 'qr', 'wait', 'pause', 'ending', 'lost', 'ph-qr']) show(p, false);
   paused = false; input.enabled = true; $('t-skill').firstChild.textContent = me === 'pig' ? '💥' : '🥕'; showHud();
 }
 function startLocal() { readNames(); mode = 'local'; begin({}); }
@@ -99,14 +99,15 @@ function hold(on) {                              // 짝꿍이 없는 동안 게�
 function connect(first) {
   if (ws) { ws.onclose = null; ws.close(); }
   first.id = myId; status('연결 중…'); ws = USE_FIREBASE ? new FireSocket() : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onfast = on => { if (on && mode === 'online') toast('⚡ 서로 직접 연결됐어요! 더 빨라져요', 2200); };
   ws.onopen = () => raw(first); ws.onclose = () => { if (code) { status('다시 연결하는 중…'); rejoin(); } else status('서버에 연결할 수 없어요.'); };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     switch (m.t) {
-      case 'err': if (mode === 'online') { code = ''; lost(m.m); } else { code = ''; status(m.m); } break;
+      case 'err': show('ph-qr', false); if (mode === 'online') { code = ''; lost(m.m); } else { code = ''; status(m.m); } break;
       case 'created': code = m.code;
         if (mode === 'online') { game.promote(); isHost = true; hold(true); break; }
-        status(isTouch ? '짝꿍을 기다리는 중… 짝꿍도 같은 주소로 들어오면 바로 시작돼요!' : '상대를 기다리는 중…'); $('code').textContent = m.code; shareLink(m.code); show('room'); show('on-choose', false); break;
+        status(isTouch ? '짝꿍을 기다리는 중… 짝꿍이 이 QR을 찍거나 같은 주소로 들어오면 바로 시작돼요!' : '상대를 기다리는 중…'); $('code').textContent = m.code; shareLink(m.code); show('room'); show('on-choose', false); if (isTouch) { drawQR($('ph-qr'), `${location.origin + location.pathname.replace(/\/(index\.html)?$/, '')}/?play=${m.code}`); show('ph-qr'); } break;
       case 'joined': status('들어왔어요! 시작할게요…'); code = first.code || code; raw({ t: 'hello', name: myName }); break;
       case 'hello': {                               // 방장: 손님 도착 (재접속 포함)
         const again = mode === 'online' && !game.world.s.win; waiting = false;
@@ -141,10 +142,13 @@ async function shareLink(c) { $('link').textContent = `${(await origins())[0]}/?
 
 /* ── 휴대폰 두 대: PC는 QR만 보여준다 ── */
 const qrCode = String(1000 + Math.random() * 9000 | 0); let qrIdx = 0;
-async function showQR() {
-  const list = await origins(), url = `${list[qrIdx % list.length]}/?play=${qrCode}`, q = qrcode(0, 'M'); q.addData(url); q.make();
-  const n = q.getModuleCount(), c = $('qr-img'), g = c.getContext('2d'), k = 8; c.width = c.height = (n + 8) * k; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+function drawQR(c, url) {
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), g = c.getContext('2d'), k = 8; c.width = c.height = (n + 8) * k; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * k, (y + 4) * k, k, k);
+}
+async function showQR() {
+  const list = await origins(), url = `${list[qrIdx % list.length]}/?play=${qrCode}`; drawQR($('qr-img'), url);
   $('qr-link').textContent = url; show('b-qralt', list.length > 1);
 }
 
@@ -210,4 +214,5 @@ function frame(now) {
   if (mode !== 'menu') hud(); else set($('padinfo'), 'text', pads().length ? `🎮 게임패드 ${pads().length}개 연결됨` : '🎮 게임패드는 버튼을 한 번 누르면 인식돼요');
 }
 requestAnimationFrame(frame);
-window.__g = { get game() { return game; }, view };   // 개발자 도구에서 상태를 볼 때 사용
+document.body.classList.remove('loading');                // 여기까지 와야 버튼이 동작한다
+window.__g = { get game() { return game; }, get ws() { return ws; }, view };   // 개발자 도구에서 상태를 볼 때 사용
