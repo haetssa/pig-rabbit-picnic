@@ -45,6 +45,8 @@ export const ROCKS = [                                            // 쿠키 바�
 export const DUCKS = [{ z: -122.5, amp: 7, sp: .7, r: 1.4 }, { z: -146, amp: 6, sp: -.85, r: 1.4 }];
 export const duckX = (d, t) => Math.sin(t * d.sp) * d.amp;
 
+export const SPAWN = [[4, 0], [-14, 0], [-35.5, H], [-75, H], [-89.5, H], null, [-164, H]];   // 체크포인트 [z, 높이]. null 은 뗏목 위
+export const ARENA_Y = H;
 export const ARENA = { x: 0, z: -180 };
 export const HOLES = [0, 1, 2, 3, 4].map(i => {
   const a = Math.PI / 2 + i * Math.PI * 2 / 5;

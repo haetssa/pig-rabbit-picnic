@@ -11,7 +11,9 @@ addEventListener('keydown', e => {
   if (!e.repeat) hit.add(e.code); down.add(e.code);
 });
 addEventListener('keyup', e => down.delete(e.code));
-addEventListener('blur', () => down.clear());
+/** 눌려 있던 것을 모두 놓은 것으로 친다 (창을 떠나거나 채팅을 열 때) */
+export function release() { down.clear(); hit.clear(); }
+addEventListener('blur', release);
 
 // ── 터치: 왼쪽 아무 데나 누르면 조이스틱, 오른쪽은 버튼 ──
 export const isTouch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
